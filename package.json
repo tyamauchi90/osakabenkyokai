@@ -15,7 +15,7 @@
     "ai:pack:copy": "repomix --copy"
   },
   "engines": {
-    "node": "20"
+    "node": "26.x"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
