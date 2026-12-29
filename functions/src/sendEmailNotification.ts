@@ -21,7 +21,8 @@ export const sendEmailNotification = functions.firestore
 
     if (data && "email" in data && "name" in data && "message" in data) {
       const mailOptions: nodemailer.SendMailOptions = {
-        from: `${data.email}`,
+        from: gmailEmail,
+        replyTo: data.email,
         to: gmailEmail,
         subject: "【おおさか勉強会】新しいお問合せがありました",
         text: `名前: ${data.name}\nメール: ${data.email}\n内容: ${data.message}`,

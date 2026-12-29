@@ -105,7 +105,6 @@ const SignUp = () => {
           uid: uid,
           updated_at: Timestamp.now(),
           username: formData.username,
-          password: formData.password,
         };
 
         const userDocRef = doc(db, "users", uid);

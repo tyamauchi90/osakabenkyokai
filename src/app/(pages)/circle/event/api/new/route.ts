@@ -1,51 +1,51 @@
-import { Timestamp, addDoc, collection, updateDoc } from "firebase/firestore";
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "../../../../../../firebase/client";
+import { z } from "zod";
+import { firebaseAdmin } from "../../../../../../firebase/admin";
+import {
+  errorResponse,
+  requireAdmin,
+} from "../../../../../../firebase/serverAuth";
 
-type FormValuesType = {
-  title: string;
-  eventDate: Date;
-  content: string;
-};
-
-// リクエストボディをパースする関数
-async function parseBody(request: NextRequest): Promise<FormValuesType> {
-  if (request.body) {
-    const bodyResponse = new Response(request.body);
-    const bodyText = await bodyResponse.text();
-    return JSON.parse(bodyText) as FormValuesType;
-  }
-  throw new Error("リクエストボディがnullです。");
-}
+const newEventSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  content: z.string().trim().min(1).max(10000),
+  eventDate: z.coerce.date(),
+});
 
 export async function POST(req: NextRequest) {
   try {
-    const postsCollectionRef = collection(db, "posts");
+    await requireAdmin(req);
 
-    // リクエストボディをパースする
-    const formData = await parseBody(req);
-    // Firestoreに更新をかけるデータ
+    const body = await req.json();
+    const parsed = newEventSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "入力内容が不正です。" },
+        { status: 400 }
+      );
+    }
+
+    const { title, content, eventDate } = parsed.data;
+    const postsCollectionRef = firebaseAdmin.firestore().collection("posts");
+
     const data = {
-      title: formData.title,
-      eventDate: Timestamp.fromDate(new Date(formData.eventDate)),
-      content: formData.content,
-      updated_at: Timestamp.now(),
+      title,
+      eventDate: firebaseAdmin.firestore.Timestamp.fromDate(eventDate),
+      content,
+      updated_at: firebaseAdmin.firestore.Timestamp.now(),
     };
-    const docRef = await addDoc(postsCollectionRef, data);
 
-    // 生成されたドキュメントIDをidにセットする
-    await updateDoc(docRef, {
-      id: docRef.id,
-    });
-    // 成功レスポンスを返す（必須）
-    return NextResponse.json({
-      message: "ポスト処理が成功しました。",
-    });
-  } catch (error: any) {
-    console.error(error.message || error);
-    console.error(error.stack);
-    return NextResponse.json({
-      error: "ポスト処理が異常終了しました。",
-    });
+    const docRef = await postsCollectionRef.add(data);
+    await docRef.update({ id: docRef.id });
+
+    return NextResponse.json(
+      {
+        message: "ポスト処理が成功しました。",
+        id: docRef.id,
+      },
+      { status: 201 }
+    );
+  } catch (error: unknown) {
+    return errorResponse(error);
   }
 }

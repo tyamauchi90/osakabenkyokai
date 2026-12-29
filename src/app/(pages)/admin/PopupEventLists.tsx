@@ -152,7 +152,7 @@ function PopupEventLists() {
 
   const fetchPost = async (id: string) => {
     try {
-      const res = await axios.get(`/circle/evnet/api/${id}`);
+      const res = await axios.get(`/circle/event/api/${id}`);
       setPost(res.data);
       form.setValue("title", res.data?.title || "");
       if (res.data?.eventDate) {

@@ -23,9 +23,10 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+*.log
 
 # local env files
-.env*.local
+.env*
 
 # vercel
 .vercel
@@ -33,7 +34,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-firestore.rules
+
+# repomix
+repomix-output*
+
 .vscode/launch.json
 admin.json
 .react-email

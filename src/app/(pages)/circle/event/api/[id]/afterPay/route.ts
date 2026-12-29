@@ -1,116 +1,69 @@
-import { Timestamp, collection, doc, getDoc, setDoc } from "firebase/firestore";
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "../../../../../../../firebase/client";
+import { z } from "zod";
+import { firebaseAdmin } from "../../../../../../../firebase/admin";
+import {
+  errorResponse,
+  requireUser,
+} from "../../../../../../../firebase/serverAuth";
+
+const afterPaySchema = z.object({
+  id: z.string().trim().min(1),
+  userName: z.string().trim().min(1).max(50),
+  overwrite: z.boolean().optional().default(false),
+});
 
 // POST : 仮予約
 export async function POST(req: NextRequest) {
   try {
-    const request = await req.json();
-    const { id, userId, userName, existingApplicationDocData, overwrite } =
-      request;
+    const decodedToken = await requireUser(req);
+    const userId = decodedToken.uid;
 
-    if (!id) {
-      console.error("IDが未定義です。");
-      return new NextResponse(JSON.stringify({ error: "IDが未定義です。" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    if (!userId) {
-      console.error("ユーザーが存在しません。");
-      return new NextResponse(
-        JSON.stringify({ error: "ユーザーが存在しません。" }),
-        { status: 400, headers: { "Content-Type": "application/json" } }
+    const body = await req.json();
+    const parsed = afterPaySchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "入力内容が不正です。" },
+        { status: 400 }
       );
     }
 
-    // if (!overwrite) {
-    //   console.error("処理を中止しました");
-    //   return new NextResponse(JSON.stringify({ error: "処理を中止しました" }), {
-    //     status: 400,
-    //     headers: { "Content-Type": "application/json" },
-    //   });
-    // }
+    const { id, userName, overwrite } = parsed.data;
+    const postRef = firebaseAdmin.firestore().collection("posts").doc(id);
+    const postSnapshot = await postRef.get();
 
-    const addData = async function (
-      id: string,
-      userId: string,
-      userName: string,
-      existingApplicationDocData: any,
-      overwrite: boolean
-    ) {
-      const postRef = doc(db, "posts", id);
-      const postSnapshot = await getDoc(postRef);
-      const postEventData = postSnapshot.data();
+    if (!postSnapshot.exists) {
+      return NextResponse.json(
+        { error: "対象のイベントが見つかりません。" },
+        { status: 404 }
+      );
+    }
 
-      const applicationData = {
-        postId: id,
-        eventDate: postEventData?.eventDate || null,
-        userId,
-        userName,
-        applyDate: Timestamp.now(),
-        isPaid: false,
-      };
+    const appRef = postRef.collection("applications").doc(userId);
+    const existing = await appRef.get();
 
-      const applicationRef = collection(postRef, "applications");
+    if (existing.exists && !overwrite) {
+      return NextResponse.json(
+        { error: "すでに予約されています。" },
+        { status: 409 }
+      );
+    }
 
-      try {
-        if (existingApplicationDocData && overwrite) {
-          // データが存在し、上書きが許可されている場合、上書き
-          const existingApplicationRef = doc(applicationRef, userId);
-          await setDoc(existingApplicationRef, applicationData, {
-            merge: true,
-          });
-        } else if (!existingApplicationDocData) {
-          // データが存在しない場合、新規登録
-          const newApplicationRef = doc(applicationRef, userId);
-          await setDoc(newApplicationRef, applicationData);
-        } else {
-          // existingApplicationDocData が undefined の場合のエラーハンドリング
-          console.error("existingApplicationDocData is undefined");
-          throw new Error("existingApplicationDocData is undefined");
-        }
-
-        return new NextResponse(
-          JSON.stringify({ message: "Form data received" }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
-        );
-      } catch (error: any) {
-        console.error(error.message || error);
-        return new NextResponse(
-          JSON.stringify({
-            error: "ポスト処理が異常終了しました。",
-          }),
-          {
-            status: 500,
-            headers: {
-              "Content-Type": "application/json",
-            },
-          }
-        );
-      }
-    };
-
-    return await addData(
-      id,
+    const applicationData = {
+      postId: id,
+      eventDate: postSnapshot.data()?.eventDate ?? null,
       userId,
       userName,
-      existingApplicationDocData,
-      overwrite
+      applyDate: firebaseAdmin.firestore.Timestamp.now(),
+      isPaid: existing.data()?.isPaid === true,
+    };
+
+    await appRef.set(applicationData, { merge: true });
+
+    return NextResponse.json(
+      { message: "Form data received" },
+      { status: 200 }
     );
-  } catch (error: any) {
-    console.error(error.message || error);
-    return new NextResponse(
-      JSON.stringify({
-        error: "ポスト処理が異常終了しました。",
-      }),
-      {
-        status: 500,
-        headers: {
-          "Content-Type": "application/json",
-        },
-      }
-    );
+  } catch (error: unknown) {
+    return errorResponse(error);
   }
 }

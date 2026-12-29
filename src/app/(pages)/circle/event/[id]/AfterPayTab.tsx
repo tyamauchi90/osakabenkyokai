@@ -17,6 +17,7 @@ import {
   FormMessage,
 } from "@/app/components/shadcn/ui/form";
 import { useToast } from "@/app/components/shadcn/ui/use-toast";
+import { authFetch } from "@/lib/authFetch";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { FC, useState } from "react";
@@ -64,14 +65,13 @@ const AfterPayTab: FC<IdType> = ({ id }) => {
 
         try {
           // 仮予約データが存在するかチェック
-          const _res = await fetch(`/circle/event/api/${id}/findUserId`, {
+          const _res = await authFetch(`/circle/event/api/${id}/findUserId`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
               id,
-              userId,
             }),
           });
 
@@ -85,7 +85,6 @@ const AfterPayTab: FC<IdType> = ({ id }) => {
 
           // overwriteの条件分岐
           const _result = await _res.json();
-          const existingApplicationDocData = _result.existingApplicationDocData;
           let overwrite = false;
           if (_result.exists) {
             overwrite = confirm("すでに仮予約されています。上書きしますか？"); // ToDo:alert Dialogの使用を検討
@@ -97,19 +96,26 @@ const AfterPayTab: FC<IdType> = ({ id }) => {
             }
           }
 
-          const res = await fetch(`/circle/event/api/${id}/afterPay`, {
+          const res = await authFetch(`/circle/event/api/${id}/afterPay`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
               id,
-              userId,
               userName: formData.name,
-              existingApplicationDocData,
               overwrite,
             }),
           });
+
+          if (res.status === 409) {
+            setLoading(false);
+            toast({
+              title: "すでに予約されています",
+              description: "上書きする場合は再度お試しください。",
+            });
+            return;
+          }
 
           if (!res.ok) {
             const errorText = await res.text(); // エラーの詳細を取得

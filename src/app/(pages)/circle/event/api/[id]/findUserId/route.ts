@@ -1,75 +1,43 @@
-import {
-  Timestamp,
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-} from "firebase/firestore";
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "../../../../../../../firebase/client";
+import { firebaseAdmin } from "../../../../../../../firebase/admin";
+import {
+  errorResponse,
+  requireUser,
+} from "../../../../../../../firebase/serverAuth";
 
 // POST : 予約の重複チェック
 export async function POST(req: NextRequest) {
   try {
+    const decodedToken = await requireUser(req);
+    const userId = decodedToken.uid;
+
     const request = await req.json();
-    const { id, userId } = request;
+    const { id } = request;
 
-    if (!id) {
-      console.error("IDが未定義です。");
-      return new NextResponse(JSON.stringify({ error: "IDが未定義です。" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    if (!userId) {
-      console.error("ユーザーが存在しません。");
-      return new NextResponse(
-        JSON.stringify({ error: "ユーザーが存在しません。" }),
-        { status: 400, headers: { "Content-Type": "application/json" } }
+    if (typeof id !== "string" || !id.trim()) {
+      return NextResponse.json(
+        { error: "IDが未定義です。" },
+        { status: 400 }
       );
     }
 
-    const findData = async function (id: string, userId: string) {
-      const postRef = doc(db, "posts", id);
-      const postSnapshot = await getDoc(postRef);
-      const postEventData = postSnapshot.data();
+    const postRef = firebaseAdmin.firestore().collection("posts").doc(id.trim());
+    const applicationSnap = await postRef
+      .collection("applications")
+      .doc(userId)
+      .get();
 
-      const applicationData = {
-        eventDate: postEventData?.eventDate || null,
-        userId,
-        applyDate: Timestamp.now(),
-        isPaid: false || true,
-      };
-
-      const applicationRef = collection(postRef, "applications");
-      const applicationSnapshot = await getDocs(applicationRef);
-      const existingApplicationDoc = applicationSnapshot.docs.find(
-        (doc) => doc.data().userId === applicationData.userId
-      );
-      return new NextResponse(
-        JSON.stringify({
-          message: "Form data received",
-          exists: existingApplicationDoc !== undefined,
-          existingApplicationDocData: existingApplicationDoc?.data(),
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      );
-    };
-
-    return await findData(id, userId);
-  } catch (error: any) {
-    console.error(error.message || error);
-    return new NextResponse(
-      JSON.stringify({
-        error: "ポスト処理が異常終了しました。",
-      }),
+    return NextResponse.json(
       {
-        status: 500,
-        headers: {
-          "Content-Type": "application/json",
-        },
-      }
+        message: "Form data received",
+        exists: applicationSnap.exists,
+        existingApplicationDocData: applicationSnap.exists
+          ? applicationSnap.data()
+          : undefined,
+      },
+      { status: 200 }
     );
+  } catch (error: unknown) {
+    return errorResponse(error);
   }
 }

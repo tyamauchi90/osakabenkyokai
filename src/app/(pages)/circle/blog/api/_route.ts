@@ -7,7 +7,7 @@ export async function GET(
 	req: NextRequest
 ): Promise<void | NextResponse<FacebookPostType[] | undefined>> {
 	try {
-		const accessToken = process.env.NEXT_PUBLIC_FACEBOOK_ACCESS_TOKEN;
+		const accessToken = process.env.FACEBOOK_ACCESS_TOKEN;
 		const pageId = process.env.NEXT_PUBLIC_FACEBOOK_PAGE_ID;
 		const apiEndpoint = `https://graph.facebook.com/v19.0/${pageId}/feed?fields=message,created_time,full_picture,attachments{media,subattachments,image,src}`;
 		let allPosts: FacebookPostType[] = [];
@@ -41,7 +41,6 @@ export async function GET(
 			} else {
 				console.error("Setting Error: ", axiosError.message);
 			}
-			console.error("Axios Config: ", axiosError.config);
 		} else {
 			console.error("Unknown Error: ", error);
 		}

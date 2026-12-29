@@ -6,7 +6,7 @@ import { auth } from "@/firebase/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FirebaseError } from "firebase/app";
 import { UserCredential, signInWithEmailAndPassword } from "firebase/auth";
-import { Timestamp, doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
@@ -90,19 +90,6 @@ const SignIn = () => {
 
       if (!data) {
         throw new Error("ユーザーデータが存在しません");
-      }
-
-      if (data.password != formData.password) {
-        await setDoc(
-          userDocRef,
-          {
-            updated_at: Timestamp.now(),
-            password: formData.password,
-          },
-          {
-            merge: true,
-          }
-        );
       }
 
       dispatch(signInSuccess());

@@ -2,6 +2,7 @@ import { Button } from "@/app/components/shadcn/ui/button";
 import { Card } from "@/app/components/shadcn/ui/card";
 import { useToast } from "@/app/components/shadcn/ui/use-toast";
 import { TimestampType } from "@/app/type/TimestampType";
+import { authFetch } from "@/lib/authFetch";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTimestampFormatter } from "../../circle/event/useTimestampFormatter";
@@ -27,14 +28,13 @@ const Reservation = () => {
         return;
       }
 
-      const res = await fetch("/user/mypage/api/", {
+      const res = await authFetch("/user/mypage/api/", {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           postId,
-          userId,
         }),
       });
 

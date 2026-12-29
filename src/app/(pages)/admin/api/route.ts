@@ -1,6 +1,7 @@
 import { Timestamp } from "firebase/firestore";
 import { NextRequest } from "next/server";
 import { firebaseAdmin } from "../../../../firebase/admin";
+import { errorResponse, requireAdmin } from "../../../../firebase/serverAuth";
 
 type DocType = {
   eventDate: Timestamp;
@@ -12,16 +13,7 @@ type DocType = {
 
 export async function GET(req: NextRequest) {
   try {
-    // 認証情報を取得
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      throw new Error("Authorization header is missing");
-    }
-    // トークンをデコード
-    const decodedToken = await firebaseAdmin
-      .auth()
-      .verifyIdToken(authHeader.replace("Bearer ", ""));
-    const userId = decodedToken.uid;
+    await requireAdmin(req);
 
     // Firestoreのクエリを実行
     const postsRef = firebaseAdmin.firestore().collection("posts");
@@ -33,19 +25,12 @@ export async function GET(req: NextRequest) {
       const applicationsRef = postDoc.ref.collection("applications");
       const applicationSnapshot = await applicationsRef.get();
 
-      // applicationサブコレクション内にドキュメントが存在するか検証
       if (!applicationSnapshot.empty) {
-        // applicationサブコレクション内のuserIdとログインユーザーのuidがイコールのドキュメントを取得
-        const userApplicationSnapshot = await applicationsRef.get();
-
-        if (!userApplicationSnapshot.empty) {
-          userApplicationSnapshot.forEach((applicationData: any) => {
-            applicationsArray.push({
-              // id: applicationData.id,
-              ...(applicationData.data() as DocType),
-            });
+        applicationSnapshot.forEach((applicationData: any) => {
+          applicationsArray.push({
+            ...(applicationData.data() as DocType),
           });
-        }
+        });
       }
     }
 
@@ -55,13 +40,7 @@ export async function GET(req: NextRequest) {
         "Content-Type": "application/json",
       },
     });
-  } catch (error: any) {
-    console.error("Server error:", error);
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 500,
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+  } catch (error: unknown) {
+    return errorResponse(error);
   }
 }

@@ -75,6 +75,6 @@ export async function POST(req: Request) {
     }
   } catch (err: any) {
     console.error(`Webhook Error: ${err.message}`);
-    return new NextResponse(`Webhook Error: ${err.message}`, { status: 400 });
+    return new NextResponse("Webhook Error", { status: 400 });
   }
 }

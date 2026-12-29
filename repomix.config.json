@@ -1,0 +1,33 @@
+{
+  "$schema": "https://repomix.com/schemas/latest/schema.json",
+  "output": {
+    "filePath": "repomix-output.xml",
+    "style": "xml",
+    "fileSummary": true,
+    "directoryStructure": true,
+    "showLineNumbers": false,
+    "removeComments": false,
+    "topFilesLength": 10
+  },
+  "ignore": {
+    "useGitignore": true,
+    "useDefaultPatterns": true,
+    "customPatterns": [
+      "admin.json",
+      ".env*",
+      "**/*.log",
+      "**/*.pem",
+      "package-lock.json",
+      "functions/package-lock.json",
+      "public/**",
+      ".react-email/**",
+      ".next/**",
+      "patches/**",
+      "src/app/components/shadcn/**",
+      "repomix-output*"
+    ]
+  },
+  "security": {
+    "enableSecurityCheck": true
+  }
+}

@@ -18,6 +18,7 @@ import {
 import { Input } from "@/app/components/shadcn/ui/input";
 import { useToast } from "@/app/components/shadcn/ui/use-toast";
 import getStripe from "@/app/stripe/stripe";
+import { authFetch } from "@/lib/authFetch";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { FC, useEffect, useState } from "react";
@@ -86,11 +87,13 @@ const BeforePayTab: FC<IdType> = ({ id }) => {
         try {
           // const fetchCheckoutSession = async () => {
           if (id && userId && formData.name) {
-            const res = await fetch("/api/checkoutsessions", {
+            const res = await authFetch("/api/checkoutsessions", {
               method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
               body: JSON.stringify({
                 postId: id,
-                userId,
                 userName: formData.name,
               }),
             });
@@ -104,14 +107,13 @@ const BeforePayTab: FC<IdType> = ({ id }) => {
             setSessionId(data.sessionId);
 
             // 予約データが存在するかチェック
-            const _res = await fetch(`/circle/event/api/${id}/findUserId`, {
+            const _res = await authFetch(`/circle/event/api/${id}/findUserId`, {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
               },
               body: JSON.stringify({
                 id,
-                userId,
               }),
             });
 
@@ -134,28 +136,6 @@ const BeforePayTab: FC<IdType> = ({ id }) => {
                 setLoading(false);
                 router.push(`/circle/event/${id}/`);
                 return;
-              }
-            }
-
-            // webhooks
-            const webhookUrl = process.env.WEBHOOK_URL;
-            if (typeof webhookUrl === "string") {
-              const res = await fetch(webhookUrl, {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                  userName: formData.name,
-                }),
-              });
-
-              if (!res.ok) {
-                const errorText = await res.text(); // エラーの詳細を取得
-                console.error(
-                  `サーバーからの応答が正常ではありません。エラー内容: ${errorText}`
-                );
-                throw new Error("サーバーからの応答が正常ではありません。");
               }
             }
 

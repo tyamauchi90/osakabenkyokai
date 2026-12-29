@@ -8,7 +8,11 @@
     "start": "next start",
     "lint": "next lint",
     "mail": "email dev -p 3001",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package",
+    "ai:pack": "repomix",
+    "ai:pack:md": "repomix --style markdown -o repomix-output.md",
+    "ai:pack:compress": "repomix --compress -o repomix-output-compressed.xml",
+    "ai:pack:copy": "repomix --copy"
   },
   "engines": {
     "node": "20"
@@ -84,7 +88,8 @@
   "devDependencies": {
     "@types/nodemailer": "^6.4.14",
     "@types/react-scroll": "^1.8.10",
-    "@typescript-eslint/eslint-plugin": "^6.19.0"
+    "@typescript-eslint/eslint-plugin": "^6.19.0",
+    "repomix": "^1.14.0"
   },
   "overrides": {
     "react": "18.3.1",

@@ -17,6 +17,7 @@ import {
 } from "@/app/components/shadcn/ui/popover";
 import { Textarea } from "@/app/components/shadcn/ui/textarea";
 import { useToast } from "@/app/components/shadcn/ui/use-toast";
+import { authFetch } from "@/lib/authFetch";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
@@ -96,16 +97,17 @@ export default function CreateEventForm() {
     content: string,
     eventDate: Date
   ) => {
-    try {
-      await fetch(`/circle/event/api/new`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ title, content, eventDate }),
-      });
-    } catch (error) {
-      console.error("記事の作成中にエラーが発生しました: ", error);
+    const res = await authFetch(`/circle/event/api/new`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ title, content, eventDate }),
+    });
+    if (!res.ok) {
+      const errorText = await res.text();
+      console.error("記事の作成中にエラーが発生しました: ", errorText);
+      throw new Error("記事の作成に失敗しました");
     }
   };
 
