@@ -15,10 +15,9 @@ export async function GET(
       now.getMonth(),
       now.getDate()
     );
-    const apiEndpoint = `https://graph.facebook.com/v21.0/${pageId}/feed?fields=message,created_time,full_picture,attachments{media,subattachments,image,src}&since=${Math.floor(
+    const apiEndpoint = `https://graph.facebook.com/v27.0/${pageId}/feed?fields=message,created_time,full_picture,attachments{media,subattachments,image,src}&since=${Math.floor(
       twoYearsAgo.getTime() / 1000
     )}`;
-    // const apiEndpoint = `https://graph.facebook.com/v19.0/${pageId}/feed?fields=message,created_time,full_picture,attachments{media,subattachments,image,src}`;
     let allPosts: FacebookPostType[] = [];
     let next = apiEndpoint;
 
